@@ -35,8 +35,10 @@ jobs:
 
   e2e:
     name: E2E
-    uses: VincentJerico/playwright-ci/.github/workflows/playwright.yml@feat/pipeline
+    uses: VincentJerico/playwright-ci/.github/workflows/playwright.yml@feat/single-shard-fast-path
     with:
+      # 5 tests: one shard, so the pipeline skips its plan and report jobs.
+      shards: '1'
       id: e2e
 
   # Keeps the check name the main ruleset requires, whatever the shard count.
