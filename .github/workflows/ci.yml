@@ -34,20 +34,20 @@ jobs:
       - run: npm run test:coverage
 
   e2e:
+    name: E2E
+    uses: VincentJerico/playwright-ci/.github/workflows/playwright.yml@v1
+    with:
+      # 5 tests: one shard, so the pipeline skips its plan and report jobs.
+      shards: '1'
+      id: e2e
+
+  # Keeps the check name the main ruleset requires, whatever the shard count.
+  e2e-gate:
     name: E2E tests (Playwright)
+    needs: e2e
+    if: always()
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
-        with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 14
+      - env:
+          RESULT: ${{ needs.e2e.result }}
+        run: test "$RESULT" = success
