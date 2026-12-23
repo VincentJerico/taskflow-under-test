@@ -6,10 +6,9 @@
 </h1>
 
 [![CI](https://github.com/VincentJerico/taskflow-under-test/actions/workflows/ci.yml/badge.svg)](https://github.com/VincentJerico/taskflow-under-test/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-unit%20%C2%B7%20API%20%C2%B7%20E2E-success)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-<sub>QA portfolio: [01 journey](https://github.com/VincentJerico/qa-engineering-journey) · [02 framework](https://github.com/VincentJerico/playwright-framework-template) · [03 api](https://github.com/VincentJerico/api-testing-framework) · **04 taskflow** · [05 accessibility](https://github.com/VincentJerico/accessibility-testing) · [06 security](https://github.com/VincentJerico/security-testing) · [07 performance](https://github.com/VincentJerico/performance-testing) · [profile](https://github.com/VincentJerico)</sub>
+<sub>QA portfolio: [01 journey](https://github.com/VincentJerico/qa-engineering-journey) · [02 framework](https://github.com/VincentJerico/playwright-framework-template) · [03 api](https://github.com/VincentJerico/api-testing-framework) · **04 taskflow** · [05 accessibility](https://github.com/VincentJerico/accessibility-testing) · [06 security](https://github.com/VincentJerico/security-testing) · [07 performance](https://github.com/VincentJerico/performance-testing) · [playwright-ci](https://github.com/VincentJerico/playwright-ci) · [live site](https://vincentjerico.vercel.app) · [profile](https://github.com/VincentJerico)</sub>
 
 TaskFlow is a small task manager I built so I could test software I own from end to end. The app
 is deliberately simple. The point is the testing around it: unit, API and E2E suites, plus a set
@@ -17,10 +16,17 @@ of bugs I planted on purpose and the tests that catch them.
 
 It's a companion to my [QA Engineering Journey](https://github.com/VincentJerico/qa-engineering-journey).
 
-<!-- After deploying, add your live URL here, e.g.:
-**Live demo:** https://taskflow-under-test.onrender.com  (free tier, so the first load may be slow) -->
-
 ![TaskFlow UI](docs/screenshot.png)
+
+## What testing found
+
+| Found by                                                                     | Bug                                                                                                       | Outcome                                             |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Planted on purpose                                                           | 4 bugs: missing title validation, a removed ownership check, a wrong status code and weak date validation | The suite caught each one, and I reverted it        |
+| Test audit                                                                   | A real stored XSS: task titles were rendered as HTML                                                      | Fixed, guarded by an E2E test                       |
+| [k6 performance tests](https://github.com/VincentJerico/performance-testing) | PERF-001: password hashing blocked the server, so logins stalled every other request                      | Fixed, guarded by a unit test and a nightly k6 gate |
+
+The evidence for each one is in [docs/BUGS-FOUND.md](docs/BUGS-FOUND.md).
 
 ## Stack
 
@@ -63,17 +69,18 @@ is optional but must be a real `YYYY-MM-DD` date, and users can only reach their
 
 ## Testing
 
-Every layer runs in CI.
+There are 79 unit and API tests and 15 E2E tests. Every layer runs in CI.
 
 ```bash
 npm test              # unit + API (Vitest + Supertest)
+npm run test:e2e:install   # first time only: downloads Chromium
 npm run test:e2e      # E2E (Playwright starts the app itself)
 ```
 
 - [docs/TEST-STRATEGY.md](docs/TEST-STRATEGY.md) explains the test pyramid, what each layer owns
   and the techniques used.
-- [docs/BUGS-FOUND.md](docs/BUGS-FOUND.md) covers the 4 seeded bugs and the tests that caught them,
-  plus a real stored XSS found in a later test audit.
+- [docs/BUGS-FOUND.md](docs/BUGS-FOUND.md) covers the 4 planted bugs, the 2 real ones, and the tests
+  that catch them.
 
 ## How it was built
 
@@ -94,8 +101,9 @@ I built it in seven milestones. The counts below are what each milestone added a
 
 - ESLint and Prettier, both enforced in CI (`npm run lint`, `npm run format:check`).
 - Coverage with `npm run test:coverage`. The HTML report is at `coverage/index.html`.
-- CI runs three parallel jobs on every push and PR: lint and format, unit and API tests with
-  coverage, and E2E. Coverage is reported, not gated.
+- CI runs on every PR and every push to `main`: lint and format, unit and API tests with coverage,
+  and E2E on the shared [playwright-ci](https://github.com/VincentJerico/playwright-ci) pipeline.
+  Coverage is reported, not gated.
 - [CONTRIBUTING](CONTRIBUTING.md), [SECURITY](SECURITY.md), issue and PR templates, Dependabot and
   an MIT [LICENSE](LICENSE).
 - `.editorconfig` and `.node-version` keep environments consistent.
@@ -116,10 +124,10 @@ taskflow-under-test/
 ├── public/index.html          # auth + tasks UI (data-testid hooks for E2E)
 ├── tests/
 │   ├── unit/     *.test.js (pure functions, no server)
-│   ├── api/      smoke / auth / tasks
-│   └── e2e/      journey.spec.js
+│   ├── api/      smoke / auth / auth-errors / rate-limit / tasks
+│   └── e2e/      journey.spec.js  ux.spec.js
 ├── docs/         TEST-STRATEGY.md  BUGS-FOUND.md
-└── .github/workflows/ci.yml    # lint job · unit+API job · E2E job
+└── .github/workflows/ci.yml    # lint · unit + API · E2E
 ```
 
 The original plan is in the journey repo:
